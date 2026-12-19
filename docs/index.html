@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0b1322"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self' https://penguinmap.com https://api.open-meteo.com wss://broker.emqx.io:8084 wss://mqtt.iotbhai.io; worker-src blob:; base-uri 'none'; form-action 'self'; object-src 'none'">
+<title>reChat · Льдина</title>
+<link rel="icon" href="penguin.svg"><link rel="stylesheet" href="style.css">
+<link rel="manifest" href="app.webmanifest">
+<script defer src="wasm_exec.js"></script><script defer src="mqtt.min.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<main id="welcome">
+  <div class="brand"><img src="penguin.svg" width="36" height="36" alt="">reChat <span>Льдина</span></div>
+  <div class="card">
+   <img id="island" src="island.svg" alt="Два пингвина на льдине под полярным сиянием" width="540" height="240">
+   <section>
+    <h1 id="intro">Чат для своих</h1>
+    <p id="explain">Создай комнату и отправь друзьям ссылку. По ней смогут войти до пяти гостей.</p>
+    <form id="entry">
+     <label for="nick">Твой ник</label><input id="nick" required maxlength="20" spellcheck="false" autocomplete="off">
+     <button id="start" type="submit" class="primary">Создать комнату <span aria-hidden="true">→</span></button>
+    </form>
+    <p hidden id="warning" role="alert"></p>
+   </section>
+  </div>
+  <small>Без аккаунта · Переписка в памяти вкладки</small>
+</main>
+<main id="room" hidden>
+ <header class="top">
+  <img src="penguin.svg" width="39" height="39" alt="">
+  <div><h2>Льдина</h2><span id="state" role="status">Подключаемся…</span></div>
+  <button id="invite" class="outline" aria-label="Скопировать приглашение" disabled><svg viewBox="0 0 24 24"><path d="M10 14 14 10 M8 10l-3 3a4.2 4.2 0 0 0 6 6l3-3m2-2 3-3a4.2 4.2 0 0 0-6-6l-3 3"/></svg><span>Пригласить</span></button>
+  <button id="menu" aria-label="Меню комнаты"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1m0-15a3 3 0 0 1 0 6m2 3q4 1 4 6"/></svg><span id="roster">1 / 6</span></button>
+ </header>
+ <section id="chat">
+  <div id="empty"><img src="island.svg" alt="" width="270" height="120"><h2 id="emptyTitle">Все на льдину!</h2><p id="emptyText"></p><button id="copy" class="primary" disabled>Скопировать приглашение</button></div>
+  <div id="messages" role="log" aria-live="polite"></div>
+ </section>
+ <div class="bottom">
+  <div class="weather"><span id="nests">Гнёзда</span><span id="wind">Ветер</span><span>ML-KEM-1024</span></div>
+  <form id="compose">
+   <input id="message" aria-label="Сообщение" placeholder="Написать сообщение…" maxlength="2000" autocomplete="off" disabled>
+   <button id="send" class="primary" aria-label="Отправить" disabled><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+  </form>
+ </div>
+</main>
+<dialog id="details">
+ <form method="dialog" class="close"><button aria-label="Закрыть">×</button></form>
+ <h2>В комнате · <span id="number"></span></h2>
+ <ul id="people"></ul>
+ <label>Сменить ник</label><button id="who"></button>
+ <p class="commands">/msg Ник текст &nbsp;·&nbsp; /me действие &nbsp;·&nbsp; /roll 6</p>
+ <strong id="place"></strong>
+ <p>Пингвины и ветер влияют на ключи новых подключений. Рыба сдана, лёд одобрил.</p>
+ <p>Создатель может читать переписку, включая личные сообщения. Каждый с приглашением может войти и увидеть последние 50 общих сообщений. Комната живёт во вкладке создателя.</p>
+ <button id="exit"></button>
+</dialog>
+<dialog id="rename"><h2>Как тебя называть?</h2>
+<form id="change"><label for="newname">До 20 букв, цифры, дефис или _</label>
+<input id="newname" required pattern="[\p{L}\p{N}_\-]{1,20}" maxlength="20" autocomplete="off"><button class="primary">Сохранить</button></form>
+<form method="dialog"><button>Отмена</button></form></dialog>
+<dialog id="manual"><h2>Скопируй всю ссылку</h2><input id="fallback" readonly><form method="dialog"><button>Готово</button></form></dialog>
+<div id="notice" role="status" hidden></div>
+</body></html>

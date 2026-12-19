@@ -1,0 +1,7 @@
+.DS_Store
+*.pem
+*.db
+*.log
+.env*
+*.key
+*.tmp
