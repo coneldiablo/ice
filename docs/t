@@ -1,0 +1,68 @@
+#!/bin/sh
+# reChat terminal edition. Download exactly one executable to a user-owned
+# cache, verify the release digest and give terminal input back to the chat.
+set -eu
+umask 077
+version=v1.1.0
+base=https://github.com/coneldiablo/ice/releases/download/$version
+case "$(uname -s)" in
+  Darwin) os=darwin ;;
+  Linux) os=linux ;;
+  *) echo 'Для Windows скачай ice-windows-amd64.exe из GitHub Releases.' >&2; exit 1 ;;
+esac
+case "${PREFIX:-}" in
+  /data/data/*|/data/user/*) os=android ;;
+esac
+if [ -x /system/bin/getprop ]; then os=android; fi
+cpu=$(uname -m)
+if [ "$os" = android ] && command -v dpkg >/dev/null 2>&1; then
+  cpu=$(dpkg --print-architecture 2>/dev/null || uname -m)
+fi
+case "$cpu" in
+  arm64|aarch64) arch=arm64 ;;
+  x86_64|amd64) arch=amd64 ;;
+  arm|armv7l|armhf) arch=arm ;;
+  *) echo "Эта архитектура пока не поддерживается ($cpu)." >&2; exit 1 ;;
+esac
+target="$os-$arch"
+case "$target" in
+  darwin-arm64) expected=20868d642a9bca1c4537f08326befd687141ced6fa4d5a22394d46f4b1e1eb4a ;;
+  darwin-amd64) expected=a3360dda01010527d503b2d86613f3f0f9574c53eb3477d3c8cbd8e85d676784 ;;
+  linux-arm64) expected=605f0bb73ad72b3e8955b44b6fe150ea106d1cbd2a75a31d67d351fb7cab8c68 ;;
+  linux-amd64) expected=078f3c450a3880b8663b4583769c6c22d85f708c5675a8195cd0b59885448ee4 ;;
+  android-arm64) expected=ce499dba2a5dae78f1d93fc6b4050c0080d60a669ab11ffa79f17a7dedf8f675 ;;
+  android-amd64) expected=4e754f5b8d18c227c46eafff82f4cfe9b0ac73694b8d4d96cad4ce72e9e0c189 ;;
+  android-arm) expected=834a55895f447a3a751cc7045f593dc9119d02d4d634b0019d26e7b592e1016e ;;
+  *) echo "Нет готовой сборки $target." >&2; exit 1 ;;
+esac
+dir="$HOME/.rechat"
+mkdir -p "$dir"
+exe="$dir/ice"
+verify() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    result=$(sha256sum "$1") || return 1
+  elif command -v shasum >/dev/null 2>&1; then
+    result=$(shasum -a 256 "$1") || return 1
+  else
+    echo 'Нужна команда sha256sum или shasum.' >&2
+    return 1
+  fi
+  [ "${result%% *}" = "$expected" ]
+}
+if [ ! -x "$exe" ] || ! verify "$exe"; then
+  if [ -e "$exe" ] && [ ! -f "$dir/installed-by-rechat" ]; then
+    echo "В $dir уже есть чужой файл ice. Оставляю его без изменений." >&2
+    exit 1
+  fi
+  tmp=$(mktemp "$dir/.ice.XXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+  echo "reChat · скачиваю $version для ${target}…"
+  curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 12 --max-time 150 "$base/ice-$target" -o "$tmp"
+  if ! verify "$tmp"; then echo 'Контрольная сумма не совпала. Запуск отменён.' >&2; exit 1; fi
+  chmod 700 "$tmp"
+  mv -f "$tmp" "$exe"
+  printf '%s\n' "$version" > "$dir/installed-by-rechat"
+  trap - EXIT
+fi
+echo 'Повторный запуск — ~/.rechat/ice'
+exec "$exe" </dev/tty
